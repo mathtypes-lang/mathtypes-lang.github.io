@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MathTypes: Towards Deterministic Step-level Checking for Reasoning in Math Exams</title>
+<meta name="description" content="MathTypes is a typed language whose reasoning steps are checked deterministically by a SymPy-backed verifier. ICLR 2027. Live demo, paper, results.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="MathTypes: Towards Deterministic Step-level Checking for Reasoning in Math Exams">
+<meta property="og:description" content="A typed language whose reasoning steps are checked deterministically by a SymPy-backed verifier. ICLR 2027.">
+<meta property="og:type" content="article">
+<meta name="citation_title" content="MathTypes: Towards Deterministic Step-level Checking for Reasoning in Math Exams">
+<meta name="citation_author" content="Mukherjee, Arka">
+<meta name="citation_author" content="Ghosh, Shreya">
+<meta name="citation_conference_title" content="International Conference on Learning Representations (ICLR)">
+<meta name="citation_publication_date" content="2027">
+<link rel="icon" href="static/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png">
+<link rel="apple-touch-icon" href="static/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f2328; --ink-2:#4a5057; --ink-3:#6b7280; --ink-4:#9aa1a9;
+  --line:#e3e6ea; --line-2:#c9ced5;
+  --bg:#ffffff; --bg-alt:#f7f8fa;
+  --brand:#1d4ed8; --brand-2:#1e3a8a; --green:#059669; --green-2:#047857; --link:#1e40af;
+  --pass:#047857; --pass-bg:#ecfdf5; --fail:#b91c1c; --fail-bg:#fef2f2;
+  --warn:#92400e; --warn-bg:#fffbeb;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);
+  font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+@media(max-width:640px){body{font-size:16px}}
+::selection{background:#dbe5ff}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+p{margin:0 0 1em}
+strong,b{font-weight:600}
+code{font-family:var(--mono);font-size:.86em;background:var(--bg-alt);
+  border:1px solid var(--line);border-radius:4px;padding:.08em .38em;white-space:nowrap}
+
+.wrap{width:min(1000px,100% - 40px);margin-inline:auto}
+.narrow{width:min(760px,100%);margin-inline:auto}
+section{padding-block:clamp(38px,5vw,60px)}
+section.alt{background:var(--bg-alt);border-block:1px solid var(--line)}
+h2{font-size:clamp(1.35rem,2.6vw,1.7rem);font-weight:700;letter-spacing:-.02em;
+  text-align:center;margin-bottom:26px}
+.small{font-size:.9rem}
+.grey{color:var(--ink-3)}
+
+/* ── hero ── */
+.hero{background:var(--bg-alt);border-bottom:1px solid var(--line);
+  padding-block:clamp(44px,6vw,76px);text-align:center}
+.hero .name{display:inline-flex;align-items:center;gap:14px;justify-content:center}
+.hero .logo{width:clamp(48px,7vw,64px);height:auto;flex:none}
+.hero h1{font-size:clamp(2.1rem,6vw,3.3rem);font-weight:800;letter-spacing:-.035em;line-height:1}
+.hero .sub{margin-top:16px;font-size:clamp(1rem,2.2vw,1.22rem);font-weight:500;
+  color:var(--ink-2);line-height:1.4;max-width:36ch;margin-inline:auto;letter-spacing:-.01em}
+.authors{margin-top:22px;font-size:clamp(.95rem,2vw,1.05rem);line-height:1.9}
+.authors .au{font-weight:500;color:var(--ink);white-space:nowrap}
+.authors sup{font-size:.7em;font-weight:400;color:var(--ink-3);margin-left:1px}
+.affils{margin-top:8px;font-size:.85rem;color:var(--ink-3);line-height:1.7;
+  display:flex;gap:6px 20px;justify-content:center;flex-wrap:wrap}
+.affils sup{font-size:.78em;margin-right:2px}
+.venue{margin-top:14px;font-size:.92rem;font-weight:600;color:var(--brand)}
+.btns{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;
+  border-radius:999px;padding:9px 19px;font-size:.88rem;font-weight:500;
+  transition:background .15s,transform .15s}
+.btn:hover{background:#000;text-decoration:none;color:#fff;transform:translateY(-1px)}
+.btn svg{width:15px;height:15px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+  gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;
+  overflow:hidden;margin-top:30px}
+.stats div{background:var(--bg-alt);padding:15px 12px}
+.stats b{display:block;font-size:clamp(1.4rem,3vw,1.85rem);font-weight:800;
+  letter-spacing:-.03em;color:var(--brand);line-height:1}
+.stats span{display:block;margin-top:6px;font-size:.72rem;font-weight:500;
+  color:var(--ink-3);letter-spacing:.02em}
+.tldr{font-size:clamp(1.02rem,2.1vw,1.15rem);line-height:1.6;color:var(--ink-2);text-align:center}
+.tldr b{color:var(--ink)}
+.abstract{text-align:justify;hyphens:auto}
+
+/* ── figures ── */
+figure{margin:26px 0}
+.fig{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px;min-width:0;overflow:hidden}
+.fig img{display:block;width:100%;height:auto;border-radius:5px}
+figcaption{margin-top:11px;font-size:.85rem;line-height:1.55;color:var(--ink-3);text-align:center}
+.fig-2col{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.fig-2col{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:start}}
+ol.how{margin:6px auto 0;padding-left:1.3em;max-width:640px}
+ol.how li{margin-bottom:.45em}
+
+/* ── tables ── */
+.tblwrap{overflow-x:auto;min-width:0;-webkit-overflow-scrolling:touch;
+  border:1px solid var(--line);border-radius:10px;background:#fff;
+  scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+table{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}
+caption{caption-side:bottom;padding:11px 12px;font-size:.85rem;color:var(--ink-3);text-align:center}
+thead th{background:var(--bg-alt);border-bottom:1px solid var(--line-2);
+  padding:10px 13px;text-align:right;font-weight:600;font-size:.76rem;vertical-align:bottom}
+thead th:first-child{text-align:left}
+tbody td{padding:7px 13px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+tbody td:first-child{text-align:left;white-space:normal}
+tbody tr:last-child td{border-bottom:0}
+td.best{font-weight:700;color:var(--brand)}
+tr.ours td{background:#f2f6ff}
+tr.ours td:first-child{font-weight:600}
+tr.delta td{color:var(--ink-3);font-size:.76rem}
+.picker{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:14px;font-size:.9rem}
+select{font:inherit;font-size:.88rem;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;background:#fff;color:var(--ink)}
+table.text td{white-space:normal;text-align:left;vertical-align:top}
+table.text th{text-align:left}
+table.nums td:last-child{text-align:right;font-weight:600;color:var(--ink)}
+.caveat{margin-top:16px;font-size:.86rem;color:var(--ink-3);text-align:center}
+
+/* ── demo ── */
+.problem{text-align:center;font-size:1rem}
+.problem .opt{font-family:var(--mono);font-size:.9em;margin-left:10px;color:var(--ink-2)}
+.controls{display:flex;gap:9px;justify-content:center;align-items:center;flex-wrap:wrap;margin:4px 0 16px;font-size:.9rem;color:var(--ink-2)}
+.controls button{font:inherit;font-size:.86rem;border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:6px 15px;cursor:pointer}
+.controls button#mt-repair{background:var(--ink);color:#fff;border-color:var(--ink)}
+.controls button:hover{transform:translateY(-1px)}
+#mt-pass{font-family:var(--mono);font-size:.78rem;color:var(--ink-3);text-align:center;margin:0 0 8px}
+#steps td{white-space:normal;vertical-align:middle}
+#steps td:nth-child(2){white-space:nowrap}
+#steps td:nth-child(2),#steps th:nth-child(2),#steps td:nth-child(3),#steps th:nth-child(3){text-align:left}
+#steps button{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line-2);background:#fff;color:var(--ink-3);
+  border-radius:6px;padding:3px 9px;margin:2px 3px 2px 0;cursor:pointer}
+#steps button.sel{border-color:var(--brand);background:#eef3ff;color:var(--brand-2);font-weight:600}
+.v-PASS,.v-FAIL,.v-ERROR,.v-UNVERIFIED{display:inline-block;font-family:var(--mono);font-size:.74rem;font-weight:600;
+  border-radius:5px;padding:1px 7px;margin-right:4px}
+.v-PASS{color:var(--pass);background:var(--pass-bg)}
+.v-FAIL{color:var(--fail);background:var(--fail-bg)}
+.v-ERROR{color:var(--warn);background:var(--warn-bg)}
+.v-UNVERIFIED{color:var(--ink-3);background:var(--bg-alt);border:1px solid var(--line)}
+.d{font-family:var(--mono);font-size:.74rem;color:var(--ink-3)}
+pre{font-family:var(--mono);font-size:.78rem;line-height:1.7;overflow-x:auto;white-space:pre}
+pre#mt-live{background:#1f2328;color:#dfe4ea;border-radius:10px;padding:16px 18px;margin-top:6px}
+.label{font-size:.8rem;color:var(--ink-3);margin:18px 0 0}
+.takeaway{margin-top:18px;border-left:3px solid var(--green);padding:4px 0 4px 14px;color:var(--ink-2)}
+details{margin-top:22px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;font-size:.95rem}
+details[open] summary{margin-bottom:10px}
+.examples a{margin-right:2px}.examples a.on{font-weight:700;color:var(--ink)}
+.playground{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.playground{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
+.pane{border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0}
+.pane .bar{background:var(--bg-alt);border-bottom:1px solid var(--line);padding:5px 11px;font-family:var(--mono);font-size:.72rem;color:var(--ink-3)}
+textarea{display:block;width:100%;border:0;resize:vertical;font-family:var(--mono);font-size:.76rem;line-height:1.65;padding:11px;color:var(--ink);min-height:230px;outline:none}
+#mt-report{padding:10px 12px}
+#mt-report .step{margin-bottom:9px;font-size:.84rem;line-height:1.45}
+#mt-summary{padding:0 12px 10px;font-family:var(--mono);font-size:.74rem;color:var(--ink-2);margin:0}
+.note{margin-top:14px;font-size:.82rem;color:var(--ink-3);text-align:center}
+
+.bib{background:#1f2328;color:#dfe4ea;border-radius:10px;padding:18px 20px;
+  font-family:var(--mono);font-size:.78rem;line-height:1.75;overflow-x:auto;white-space:pre}
+footer{border-top:1px solid var(--line);padding-block:26px 40px;text-align:center}
+footer p{font-size:.82rem;color:var(--ink-4);margin:0}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.001ms!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="name">
+      <img class="logo" src="static/mathtypes-logo.png" alt="MathTypes logo" width="64" height="64">
+      <h1>MathTypes</h1>
+    </div>
+    <p class="sub">Towards Deterministic Step-level Checking for Reasoning in Math Exams</p>
+    <div class="authors">
+      <span class="au">Arka Mukherjee<sup>1</sup></span>,
+      <span class="au">Shreya Ghosh<sup>2</sup></span>
+    </div>
+    <div class="affils">
+      <span><sup>1</sup>Kalinga Institute of Industrial Technology (KIIT)</span>
+      <span><sup>2</sup>Indian Institute of Technology (IIT) Bhubaneswar</span>
+    </div>
+    <div class="venue">ICLR 2027</div>
+    <div class="btns">
+      <a class="btn" href="https://openreview.net/forum?id=G57p69ntUS" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5zM9.5 1.5v3h3M6 8h4.5M6 10.5h4.5"/></svg>
+        Paper</a>
+      <a class="btn" href="https://anonymous.4open.science/r/mathtypes-A65C" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 10.5 2.5 8 6 5.5M10 5.5 13.5 8 10 10.5"/></svg>
+        Code</a>
+      <a class="btn" href="#demo">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3.5v9l7-4.5z"/></svg>
+        Demo</a>
+      <a class="btn" href="#results">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 13.5v-5M6.5 13.5v-9M10.5 13.5v-6M14 13.5v-3"/></svg>
+        Results</a>
+      <a class="btn" href="#bibtex">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 2.5h8v11l-4-2.6-4 2.6z"/></svg>
+        BibTeX</a>
+    </div>
+    <div class="stats">
+      <div><b>171</b><span>hard problems</span></div>
+      <div><b>6</b><span>exams</span></div>
+      <div><b>7</b><span>models</span></div>
+      <div><b>6</b><span>baselines</span></div>
+      <div><b>+9.1&ndash;17.6</b><span>points over the best baseline</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section>
+  <div class="wrap narrow">
+    <p class="tldr">The model writes each reasoning step as a typed call with a claimed result. A SymPy-backed verifier recomputes it. Wrong steps go back to the model as compiler errors.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>Abstract</h2>
+    <p class="abstract">Mathematical reasoning with Large Language Models (LLMs) mostly remains final-answer verifiable, with existing step-level checks being either probabilistic (LLM judges, process reward models), unstructured (pairing a model with a CAS), or too heavyweight for exam-style reasoning (proof assistants). We present <b>MathTypes</b>, a typed language in which reasoning steps are calls into a registry of SymPy-backed operations carrying a claimed result that is evaluated deterministically, and a compile&ndash;verify&ndash;correct evaluator loop assay built on it. Our method makes models select from a fixed type registry instead of authoring verification in free-text, with unverifiable steps left to escape hatches, thereby providing step-level feedback on natural-language mathematical reasoning akin to interpreted programming languages, while ensuring reasoning chains are more readable than proof assistants. On difficulty-filtered problems from six competitive exams, MathTypes is the most accurate method for all seven models tested, beating the strongest of six baselines by 9.1&ndash;17.6 points and extending the accuracy-cost Pareto frontier. Detailed ablations show that mostly the verifier's step-level diagnostics, not registry knowledge alone, drive the gain; that most of it lands within two repair passes; and that the required type registry can be induced cheaply. Through MathTypes, we establish the promise of readable math reasoning whose typed steps are machine-checked.</p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>Demo</h2>
+    <p class="problem"><b>Problem.</b> Solve 3x + 7 = 25, then find x&sup2; &minus; 1. <span class="opt">(A) 24</span><span class="opt">(B) 35</span><span class="opt">(C) 48</span></p>
+    <div class="controls">
+      <span>Below is a model's solution. Step 1 is wrong. Click <b>Repair</b>, or click any claim to change it yourself.</span>
+      <button id="mt-repair" type="button">&#9654; Repair</button>
+      <button id="mt-reset2" type="button">Reset</button>
+    </div>
+    <p id="mt-pass">pass 1</p>
+    <div class="tblwrap">
+      <table id="steps">
+        <thead><tr><th>Step</th><th>What the model claims</th><th>Verifier (recomputes it)</th></tr></thead>
+        <tbody>
+        <tr><td>1. Solve 3x + 7 = 25</td><td><button type="button" data-s="0" data-v="5">x = 5</button><button type="button" data-s="0" data-v="6">x = 6</button></td><td id="v0"></td></tr>
+        <tr><td>2. Put x = <span id="use-x">5</span> into x&sup2; &minus; 1</td><td><button type="button" data-s="1" data-v="24">24</button><button type="button" data-s="1" data-v="35">35</button></td><td id="v1"></td></tr>
+        <tr><td>3. Pick the option equal to <span id="use-r">24</span></td><td><button type="button" data-s="2" data-v="A">A</button><button type="button" data-s="2" data-v="B">B</button></td><td id="v2"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="label">The same solution as the model writes it, in MathTypes:</p>
+    <pre id="mt-live"></pre>
+    <p class="takeaway"><b>Takeaway.</b> The model could fix its answer because a checker told it exactly which step was wrong, and gave the same verdict every time.</p>
+
+    <details>
+      <summary>Write your own program</summary>
+      <p class="small examples">Examples: <a href="#demo" data-ex="0">paper example</a> &middot; <a href="#demo" data-ex="1">wrong claim</a> &middot; <a href="#demo" data-ex="2">substitute + select</a> &middot; <a href="#demo" data-ex="3">escape hatches</a></p>
+      <div class="playground">
+        <div class="pane">
+          <div class="bar">solution.mt</div>
+          <textarea id="mt-source" rows="11" spellcheck="false" aria-label="MathTypes program"></textarea>
+        </div>
+        <div class="pane">
+          <div class="bar">verifier</div>
+          <div id="mt-report"><p><i>Needs JavaScript.</i></p></div>
+          <p id="mt-summary"></p>
+        </div>
+      </div>
+    </details>
+    <p class="note">The demo runs a JavaScript port of 7 seed types and 1 theorem that checks numerically, and the repair is scripted. The real verifier uses SymPy (see <a href="https://anonymous.4open.science/r/mathtypes-A65C" target="_blank" rel="noopener noreferrer">code</a>).</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <figure>
+      <div class="fig"><a href="img/fig1_pipeline.png" target="_blank"><img src="img/fig1_pipeline.png" alt="Pipeline diagram. Induction: problem and solution go to an annotator (Qwen3.8 Max), the SymPy verifier, and a reviewer (Gemini 3.1 Pro) that accepts entries into the type registry; an auditor (Opus 5) cleans the registry. Inference: the solver LLM gets the problem and the registry, its program is verified, FAIL goes back to the solver, PASS gives the answer." width="1430" height="683"></a></div>
+    </figure>
+    <ol class="how">
+      <li>A type registry is induced from past exam papers by three LLMs (seed: 17 types, 9 theorems).</li>
+      <li>The solver gets the registry in its prompt and writes a <code>.mt</code> program.</li>
+      <li>The verifier checks every step. Failures are returned as diagnostics, up to 4 passes.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Results</h2>
+    <p style="text-align:center">171 hard problems from six exams, 7 models, 6 baselines. MathTypes is best for every model on the pooled set (+9.1 to +17.6 points).</p>
+    <div class="picker"><label for="exam">Exam:</label>
+      <select id="exam"><option value="pooled">All six exams (N=171)</option><option value="jee">JEE Advanced (N=35)</option><option value="tmua">Oxford TMUA (N=15)</option><option value="cmi">CMI MSc/PhD (N=17)</option><option value="ime">Brazil IME (N=32)</option><option value="ita">Brazil ITA (N=32)</option><option value="csir">CSIR-NET (N=40)</option></select>
+    </div>
+    <div class="tblwrap">
+<table class="exam-table" id="tbl-pooled">
+<caption>All six exams (N=171). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td>48.1</td><td>27.1</td><td>36.0</td><td>19.7</td><td>41.6</td><td>57.4</td><td>60.7</td></tr>
+<tr><td>PoT</td><td>25.1</td><td>23.1</td><td>27.6</td><td>22.3</td><td>22.8</td><td>35.1</td><td>50.0</td></tr>
+<tr><td>PS</td><td>45.7</td><td>27.8</td><td>32.5</td><td>22.3</td><td>44.7</td><td>58.1</td><td>60.2</td></tr>
+<tr><td>PedCoT</td><td>44.1</td><td>27.7</td><td>38.5</td><td>24.0</td><td>40.6</td><td>56.5</td><td>58.4</td></tr>
+<tr><td>SelfCheck</td><td>45.5</td><td>24.3</td><td>31.5</td><td>21.6</td><td>43.3</td><td>57.1</td><td>58.4</td></tr>
+<tr><td>SymCode</td><td>48.3</td><td>40.9</td><td>46.0</td><td>21.6</td><td>34.9</td><td>54.8</td><td>53.8</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td class="best">58.7</td><td class="best">58.5</td><td class="best">58.5</td><td class="best">37.1</td><td class="best">60.3</td><td class="best">69.6</td><td class="best">69.8</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>+10.4</td><td>+17.6</td><td>+12.5</td><td>+13.1</td><td>+15.6</td><td>+11.5</td><td>+9.1</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-jee" style="display:none">
+<caption>JEE Advanced (N=35). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td>25.7</td><td>22.3</td><td>26.9</td><td>10.9</td><td>24.6</td><td>33.7</td><td>53.1</td></tr>
+<tr><td>PoT</td><td>38.9</td><td>40.0</td><td>33.3</td><td>28.6</td><td>38.6</td><td>45.1</td><td>51.4</td></tr>
+<tr><td>PS</td><td>28.6</td><td>21.9</td><td>9.5</td><td>11.4</td><td>27.1</td><td>33.1</td><td>45.7</td></tr>
+<tr><td>PedCoT</td><td>27.4</td><td>22.9</td><td>25.7</td><td>17.1</td><td>24.3</td><td>33.1</td><td>51.4</td></tr>
+<tr><td>SelfCheck</td><td>26.3</td><td>21.9</td><td>18.1</td><td>10.0</td><td>31.4</td><td>29.1</td><td>52.9</td></tr>
+<tr><td>SymCode</td><td>24.8</td><td>28.6</td><td>25.7</td><td>15.2</td><td>14.3</td><td>21.0</td><td>28.6</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td class="best">74.3</td><td class="best">89.5</td><td class="best">81.0</td><td class="best">61.7</td><td class="best">91.0</td><td class="best">100.0</td><td class="best">93.3</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>+35.4</td><td>+49.5</td><td>+47.7</td><td>+33.1</td><td>+52.4</td><td>+54.9</td><td>+40.2</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-tmua" style="display:none">
+<caption>Oxford TMUA (N=15). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td class="best">82.7</td><td>61.3</td><td>53.3</td><td>6.7</td><td>92.0</td><td>98.7</td><td class="best">100.0</td></tr>
+<tr><td>PoT</td><td>24.0</td><td>10.7</td><td>28.9</td><td>0.0</td><td>6.7</td><td>16.0</td><td>60.0</td></tr>
+<tr><td>PS</td><td>77.3</td><td>65.3</td><td>53.3</td><td>25.0</td><td>86.7</td><td>98.7</td><td class="best">100.0</td></tr>
+<tr><td>PedCoT</td><td>74.7</td><td>68.0</td><td>60.0</td><td>16.7</td><td>90.0</td><td>98.7</td><td>97.8</td></tr>
+<tr><td>SelfCheck</td><td>73.3</td><td>61.3</td><td>55.6</td><td>25.0</td><td>86.7</td><td class="best">100.0</td><td>95.6</td></tr>
+<tr><td>SymCode</td><td>71.1</td><td>73.3</td><td class="best">95.6</td><td>26.7</td><td>80.0</td><td class="best">100.0</td><td class="best">100.0</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td>68.9</td><td class="best">75.3</td><td>86.7</td><td class="best">55.0</td><td class="best">93.3</td><td class="best">100.0</td><td class="best">100.0</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>&minus;13.8</td><td>+2.0</td><td>&minus;8.9</td><td>+28.3</td><td>+1.3</td><td>0.0</td><td>0.0</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-cmi" style="display:none">
+<caption>CMI MSc/PhD (N=17). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td>35.3</td><td>14.1</td><td class="best">43.5</td><td>16.5</td><td>12.9</td><td>45.9</td><td class="best">47.1</td></tr>
+<tr><td>PoT</td><td>35.3</td><td>29.4</td><td>35.3</td><td>14.7</td><td>17.6</td><td>23.5</td><td>38.2</td></tr>
+<tr><td>PS</td><td>30.6</td><td>23.5</td><td>41.2</td><td>23.5</td><td>26.5</td><td>48.2</td><td class="best">47.1</td></tr>
+<tr><td>PedCoT</td><td>29.4</td><td>27.5</td><td>35.3</td><td>14.7</td><td>11.8</td><td>40.0</td><td>39.2</td></tr>
+<tr><td>SelfCheck</td><td>29.4</td><td>13.7</td><td>23.5</td><td>29.4</td><td>8.8</td><td>44.7</td><td>41.2</td></tr>
+<tr><td>SymCode</td><td class="best">47.1</td><td>27.5</td><td>33.3</td><td>21.6</td><td>15.7</td><td>43.1</td><td>41.2</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td>45.1</td><td class="best">41.2</td><td>43.1</td><td class="best">30.6</td><td class="best">39.2</td><td class="best">49.4</td><td class="best">47.1</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>&minus;2.0</td><td>+11.8</td><td>&minus;0.4</td><td>+1.2</td><td>+12.7</td><td>+1.2</td><td>0.0</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-ime" style="display:none">
+<caption>Brazil IME (N=32). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td class="best">43.8</td><td>19.4</td><td>33.8</td><td>23.8</td><td>30.0</td><td>47.5</td><td>45.0</td></tr>
+<tr><td>PoT</td><td>19.4</td><td>18.8</td><td>21.9</td><td>17.2</td><td>25.0</td><td>26.9</td><td>37.5</td></tr>
+<tr><td>PS</td><td>36.9</td><td>20.8</td><td>28.1</td><td>26.6</td><td>40.6</td><td>48.1</td><td>46.9</td></tr>
+<tr><td>PedCoT</td><td>29.4</td><td>16.7</td><td class="best">40.6</td><td>28.1</td><td>31.2</td><td>47.5</td><td>45.3</td></tr>
+<tr><td>SelfCheck</td><td>36.9</td><td>17.7</td><td>25.0</td><td>23.4</td><td>37.5</td><td>48.1</td><td>46.9</td></tr>
+<tr><td>SymCode</td><td>38.5</td><td>30.2</td><td>28.1</td><td>24.0</td><td>25.0</td><td class="best">50.0</td><td>37.5</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td>39.6</td><td class="best">38.1</td><td>37.5</td><td class="best">35.3</td><td class="best">47.9</td><td>46.9</td><td class="best">51.0</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>&minus;4.2</td><td>+7.9</td><td>&minus;3.1</td><td>+7.2</td><td>+7.3</td><td>&minus;3.1</td><td>+4.1</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-ita" style="display:none">
+<caption>Brazil ITA (N=32). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td>37.5</td><td>28.7</td><td>34.4</td><td>23.1</td><td>31.9</td><td>46.9</td><td>43.1</td></tr>
+<tr><td>PoT</td><td>40.0</td><td>27.1</td><td>31.2</td><td>31.2</td><td>31.2</td><td>42.5</td><td>31.2</td></tr>
+<tr><td>PS</td><td>35.6</td><td>29.2</td><td>37.5</td><td>29.7</td><td class="best">39.1</td><td>48.1</td><td class="best">46.9</td></tr>
+<tr><td>PedCoT</td><td>36.2</td><td>28.1</td><td>34.4</td><td class="best">32.8</td><td>23.4</td><td class="best">51.9</td><td>43.8</td></tr>
+<tr><td>SelfCheck</td><td>38.7</td><td>22.9</td><td>37.5</td><td>28.1</td><td>32.8</td><td>50.0</td><td>39.1</td></tr>
+<tr><td>SymCode</td><td>37.5</td><td class="best">39.6</td><td class="best">45.8</td><td>21.9</td><td>26.0</td><td>46.9</td><td class="best">46.9</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td class="best">41.7</td><td>38.1</td><td>36.5</td><td>32.2</td><td>33.3</td><td>39.6</td><td>41.7</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>+1.7</td><td>&minus;1.5</td><td>&minus;9.3</td><td>&minus;0.6</td><td>&minus;5.8</td><td>&minus;12.3</td><td>&minus;5.2</td></tr>
+</tbody></table>
+<table class="exam-table" id="tbl-csir" style="display:none">
+<caption>CSIR-NET (N=40). Accuracy in %; best per model in bold.</caption>
+<thead><tr><th>Method</th><th>Gemma 4 31B</th><th>Qwen 3.6 27B</th><th>Qwen 3.8 27B</th><th>Nemotron 3 Nano Omni 30B</th><th>GLM 5.3 Flash</th><th>Muse Spark 1.3</th><th>Gemini 3.8 Flash</th></tr></thead><tbody>
+<tr><td>CoT</td><td>72.0</td><td>29.3</td><td>38.0</td><td class="best">24.0</td><td>67.0</td><td>84.0</td><td class="best">85.0</td></tr>
+<tr><td>PoT</td><td>2.0</td><td>6.7</td><td>18.3</td><td>15.0</td><td>8.8</td><td>39.0</td><td>75.0</td></tr>
+<tr><td>PS</td><td>70.5</td><td>24.4</td><td>43.3</td><td>21.7</td><td>60.0</td><td class="best">85.0</td><td class="best">85.0</td></tr>
+<tr><td>PedCoT</td><td>71.5</td><td>24.4</td><td>46.7</td><td>23.3</td><td class="best">70.0</td><td>79.0</td><td>80.0</td></tr>
+<tr><td>SelfCheck</td><td>71.0</td><td>23.3</td><td>40.0</td><td>21.7</td><td>65.0</td><td>83.5</td><td>82.1</td></tr>
+<tr><td>SymCode</td><td class="best">77.5</td><td>55.0</td><td>65.0</td><td>23.3</td><td>59.2</td><td>82.5</td><td>82.5</td></tr>
+<tr class="ours"><td>MathTypes (ours)</td><td>75.8</td><td class="best">65.0</td><td class="best">69.2</td><td>17.6</td><td>62.5</td><td>82.5</td><td class="best">85.0</td></tr>
+<tr class="delta"><td>&Delta; vs. best baseline</td><td>&minus;1.7</td><td>+10.0</td><td>+4.2</td><td>&minus;6.4</td><td>&minus;7.5</td><td>&minus;2.5</td><td>0.0</td></tr>
+</tbody></table>
+    </div>
+
+    <div class="fig-2col" style="margin-top:30px">
+      <figure style="margin:0">
+        <div class="fig"><a href="img/fig2_pareto.png" target="_blank"><img src="img/fig2_pareto.png" alt="Scatter plot of pooled accuracy against mean completion tokens per question for every model and method, with the Pareto frontier marked." width="1047" height="767"></a></div>
+        <figcaption>Accuracy vs. completion tokens (pooled).</figcaption>
+      </figure>
+      <figure style="margin:0">
+        <div class="fig"><a href="img/fig3_passes.png" target="_blank"><img src="img/fig3_passes.png" alt="Six line plots, one per exam, of cumulative accuracy against correction pass 1 to 4 for the seven models." width="1368" height="712"></a></div>
+        <figcaption>Cumulative accuracy by correction pass, per exam.</figcaption>
+      </figure>
+    </div>
+
+    <div class="tblwrap" style="margin-top:30px">
+      <table class="text nums">
+        <tbody>
+        <tr><td>Gain from the first correction pass</td><td>+10.9 points (68% of the loop's gain)</td></tr>
+        <tr><td>Generic error message instead of step diagnostics</td><td>&minus;4.1 to &minus;5.8 points</td></tr>
+        <tr><td>Registry given to CoT as plain text</td><td>at most 1.5 points change</td></tr>
+        <tr><td>Same verdict over 5 re-runs</td><td>100% (Gemini 3.1 Pro as PRM: 82.7%)</td></tr>
+        <tr><td>Wrong claims accepted by fixed strategies</td><td>0.00&ndash;0.59%</td></tr>
+        <tr><td>Cost of a registry that saturates JEE Advanced</td><td>$1.29</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caveat">Caveats: a PASS means a fixed SymPy strategy accepted the step, it is not a proof. Coverage is 47.6&ndash;72.0% of steps depending on the model.
+    No gain on closed-form expression answers (34.1% vs. 32.8&ndash;36.8%), and a baseline wins on Brazil ITA.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>How it compares</h2>
+    <div class="tblwrap">
+      <table class="text">
+        <thead><tr><th></th><th>Checks each step</th><th>Same verdict every run</th><th>Who writes the check</th></tr></thead>
+        <tbody>
+        <tr><td>LLM judge / process reward model</td><td>yes</td><td>no (82.7% in our test)</td><td>an LLM, per solution</td></tr>
+        <tr><td>Model + CAS (PoT, SymCode)</td><td>no, the model writes free-form code</td><td>depends on that code</td><td>the model being checked</td></tr>
+        <tr><td>Proof assistant (Lean)</td><td>yes</td><td>yes</td><td>a kernel; needs a full formal proof</td></tr>
+        <tr class="ours"><td>MathTypes</td><td>yes, where a type exists</td><td>yes</td><td>a fixed registry of SymPy strategies</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="bibtex">
+  <div class="wrap narrow">
+    <h2>BibTeX</h2>
+    <div class="bib">@inproceedings{mukherjee2027mathtypes,
+  title     = {MathTypes: Towards Deterministic Step-level Checking
+               for Reasoning in Math Exams},
+  author    = {Mukherjee, Arka and Ghosh, Shreya},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Contact: <a href="mailto:arka.mukherjee078@gmail.com">Arka Mukherjee</a></p>
+</footer>
+
+<script>window.MT_PROGRAMS = [{"name": "Example from the paper (2 steps)", "source": "<thought>Solve the first equation for x.<\/thought>\nsolve_linear(equation: \"4*x - 20\", solve_for: \"x\", claimed_result: \"5\")\n<thought>I need to verify if the triangle is right-angled.<\/thought>\napply_theorem(theorem: \"pythagorean_theorem\",\n  conditions: \"{'leg1': '3', 'leg2': '4', 'hypotenuse': '5'}\",\n  conclusion_claimed: \"right_triangle\")\n"}, {"name": "A wrong claim (step 1 should FAIL)", "source": "<thought>Solve 3x + 7 = 25 for x.<\/thought>\nsolve_linear(equation: \"3*x + 7 - 25\", solve_for: \"x\", claimed_result: \"5\")\n<thought>Put that x into x**2 - 1.<\/thought>\nsubstitute_value(expr: \"x**2 - 1\", var: \"x\", val: \"5\", claimed_result: \"24\")\n<thought>Pick the matching option.<\/thought>\nselect_answer(result: \"24\", choices: \"{'A': '24', 'B': '35', 'C': '48'}\", claimed_result: \"A\")\n"}, {"name": "Substitute, evaluate, select", "source": "<thought>Evaluate f(x) = 3x**2 - 2x + 1 at x = 4.<\/thought>\nsubstitute_value(expr: \"3*x**2 - 2*x + 1\", var: \"x\", val: \"4\", claimed_result: \"41\")\n<thought>Now a*b - c with the given values.<\/thought>\nevaluate_expression(expr: \"a*b - c\", assignments: \"{'a': 7, 'b': 6, 'c': 5}\", claimed_result: \"37\")\n<thought>37 is option B.<\/thought>\nselect_answer(result: \"37\", choices: \"{'A': '32', 'B': '37', 'C': '42', 'D': '47'}\", claimed_result: \"B\")\n"}, {"name": "Escape hatches (coverage below 100%)", "source": "<thought>Write the word problem as an interval.<\/thought>\ntranslate_to_formal(natural_language: \"How many integers n satisfy 2 < n <= 9?\", formal_expression: \"2 < n <= 9\")\n<thought>List the integers in (2, 9].<\/thought>\nintegers_in_interval(lower: \"2\", upper: \"9\", lower_open: \"True\", upper_open: \"False\", claimed_result: \"3, 4, 5, 6, 7, 8, 9\")\n<thought>Counting them is left unverified.<\/thought>\ninformal_step(claim: \"There are 7 such integers\", justification: \"Count of the list above\")\n"}]; window.MT_REPAIRED = "<thought>Solve 3x + 7 = 25 for x.<\/thought>\nsolve_linear(equation: \"3*x + 7 - 25\", solve_for: \"x\", claimed_result: \"6\")\n<thought>Put that x into x**2 - 1.<\/thought>\nsubstitute_value(expr: \"x**2 - 1\", var: \"x\", val: \"6\", claimed_result: \"35\")\n<thought>Pick the matching option.<\/thought>\nselect_answer(result: \"35\", choices: \"{'A': '24', 'B': '35', 'C': '48'}\", claimed_result: \"B\")\n";</script>
+<script src="demo.js"></script>
+</body>
+</html>
